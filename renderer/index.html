@@ -13,7 +13,7 @@
 
   <header id="titlebar">
     <img class="app-icon" src="assets/art/icon.png" alt="">
-    <span class="app-name">Cubby</span>
+    <span class="app-name">Cubby <small>by Takumi Labs</small></span>
     <button id="btn-lock" class="tb-btn hidden" aria-label="Lock Cubby" title="Lock Cubby"><img src="assets/art/icon-lock.png" alt=""></button>
     <div class="win-btns">
       <button class="win-btn" data-win="minimize" aria-label="Minimize"><img src="assets/art/icon-minimize.png" alt=""></button>
@@ -28,11 +28,19 @@
       <button class="rail-btn" data-view="games"><img src="assets/art/icon-games.png" alt=""><span>Games</span></button>
       <button class="rail-btn" data-view="history"><img src="assets/art/icon-history.png" alt=""><span>History</span></button>
       <button class="rail-btn" data-view="settings"><img src="assets/art/icon-settings.png" alt=""><span>Settings</span></button>
+      <div class="rail-foot" aria-hidden="true"><img src="assets/art/sparkle.png" alt=""><span>made by</span><b>Takumi<br>Labs</b></div>
     </nav>
 
     <main>
       <!-- Cubbies -->
       <section id="view-accounts" class="view">
+        <div id="hero">
+          <div class="mascot idle" aria-hidden="true"></div>
+          <div class="hero-text"><h2 id="hero-title">Welcome home</h2><p id="hero-sub" class="sub"></p></div>
+          <div class="shelf" aria-hidden="true">
+            <img src="assets/art/decor-lamp.png" alt=""><img src="assets/art/decor-books.png" alt=""><img src="assets/art/decor-plant.png" alt=""><img src="assets/art/decor-mug.png" alt="">
+          </div>
+        </div>
         <div class="toolbar">
           <label class="search frame inset"><img src="assets/art/icon-search.png" alt=""><input id="search" type="text" placeholder="Search your cubbies" autocomplete="off" spellcheck="false" maxlength="40"></label>
           <button id="btn-add" class="btn primary"><img src="assets/art/icon-plus.png" alt=""><span>Add account</span></button>
@@ -75,7 +83,17 @@
       <section id="view-settings" class="view hidden">
         <h2>Settings</h2>
         <div class="card frame">
+          <h3>Look</h3>
+          <div class="field-label">Theme</div>
+          <div id="themes" class="themes"></div>
+        </div>
+        <div class="card frame">
           <h3>Sounds</h3>
+          <div class="row">
+            <button id="btn-music" class="btn square" aria-label="Cozy background music" data-sfx="none"><img id="music-icon" src="assets/art/icon-star.png" alt=""></button>
+            <span class="grow">Cozy background music</span>
+            <input id="music-vol" type="range" min="0" max="100" value="40" aria-label="Music volume">
+          </div>
           <div class="row">
             <button id="btn-sfx" class="btn square" aria-label="Sound effects" data-sfx="none"><img id="sfx-icon" src="assets/art/icon-volume.png" alt=""></button>
             <span class="grow">Soft sound effects</span>
@@ -110,6 +128,10 @@
           </ul>
           <p class="fine">Cubby is an unofficial fan tool and is not affiliated with Roblox Corporation. "Roblox" is their trademark.</p>
         </div>
+        <div class="card frame about">
+          <div class="mascot happy small" aria-hidden="true"></div>
+          <div><h3>Cubby 1.1</h3><p class="sub">Made with care by <b>Takumi Labs</b>.<br>Pixel art and sounds are all hand-generated for this app.</p></div>
+        </div>
       </section>
     </main>
   </div>
@@ -132,6 +154,7 @@
       <input id="lock-input" class="input" type="password" placeholder="Password" autocomplete="off" maxlength="128">
       <p id="lock-error" class="error hidden" role="alert"></p>
       <button id="btn-unlock" class="btn primary big"><img src="assets/art/icon-unlock.png" alt=""><span>Unlock</span></button>
+      <p class="fine">Cubby · Takumi Labs</p>
     </div>
   </div>
 </div>

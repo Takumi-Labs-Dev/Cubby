@@ -6,7 +6,7 @@ const L = window.CubbyLaunch;
 const $ = id => document.getElementById(id);
 
 const state = {
-  data: { accounts: [], games: [], history: [], settings: { sfx: true, sfxVol: 0.7, autoLockMinutes: 0, currentGame: '', server: '' } },
+  data: { accounts: [], games: [], history: [], settings: { sfx: true, sfxVol: 0.7, music: true, musicVol: 0.4, theme: 'cocoa', autoLockMinutes: 0, currentGame: '', server: '' } },
   hasLock: false,
   view: 'accounts',
   group: '',
@@ -81,21 +81,34 @@ function save() {
   saveTimer = setTimeout(() => api.data.save(state.data), 250);
 }
 
-/** Roblox headshot → chunky 24×24 pixel art. */
-function pixelate(dataUrl, size = 24) {
+/** Roblox headshot → crisp 32×32 pixel art (shown at exactly 3x). Contrast and colour are lifted a little so the
+    pixels stay readable instead of washing out. */
+function pixelate(dataUrl, size = 32) {
   return new Promise(resolve => {
     if (!dataUrl) return resolve('');
     const img = new Image();
     img.onload = () => {
+      const big = document.createElement('canvas');          // halve in steps: much sharper than one big jump
+      let w = img.width;
+      big.width = big.height = w;
+      big.getContext('2d').drawImage(img, 0, 0, w, w);
+      let src = big;
+      while (w / 2 >= size * 2) {
+        const c = document.createElement('canvas'); w = Math.round(w / 2); c.width = c.height = w;
+        const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, w); src = c;
+      }
       const c = document.createElement('canvas');
       c.width = c.height = size;
       const x = c.getContext('2d');
-      x.imageSmoothingEnabled = true;
-      x.drawImage(img, 0, 0, size, size);
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(src, 0, 0, size, size);
       const d = x.getImageData(0, 0, size, size);
+      const q = v => Math.max(0, Math.min(255, Math.round(v / 36) * 36));       // 8 shades per channel
       for (let i = 0; i < d.data.length; i += 4) {
-        for (let k = 0; k < 3; k++) d.data[i + k] = Math.round(d.data[i + k] / 48) * 48 > 255 ? 255 : Math.round(d.data[i + k] / 48) * 48;
-        d.data[i + 3] = 255;
+        const r = d.data[i], g = d.data[i + 1], b = d.data[i + 2];
+        const l = 0.3 * r + 0.59 * g + 0.11 * b;
+        const f = v => (l + (v - l) * 1.25 - 128) * 1.15 + 128;                  // saturation 1.25, contrast 1.15
+        d.data[i] = q(f(r)); d.data[i + 1] = q(f(g)); d.data[i + 2] = q(f(b)); d.data[i + 3] = 255;
       }
       x.putImageData(d, 0, 0);
       resolve(c.toDataURL('image/png'));
@@ -105,13 +118,27 @@ function pixelate(dataUrl, size = 24) {
   });
 }
 
+/** An avatar box: the Roblox face, or one of the comfy animals when the account has one picked. */
+function avatarEl(a, small = false) {
+  const pet = a.pet || (a.avatar ? 0 : 1);
+  const el = h('div', { class: `avatar t${a.tag || 0}${pet ? ` pet pet${pet}` : ''}${small ? ' sm' : ''}` });
+  if (!pet) el.style.backgroundImage = `url("${a.avatar}")`;
+  return el;
+}
+
 /* ── sound ────────────────────────────────────────────────── */
+
+const THEMES = [['cocoa', 'Cocoa', ['#3b2e2a', '#a9744a', '#9ad1a1']], ['matcha', 'Matcha', ['#2b3a30', '#b59a63', '#ffd98a']],
+  ['sakura', 'Sakura', ['#43303a', '#d99aa6', '#f4a582']], ['midnight', 'Midnight', ['#262b42', '#7d7fb8', '#b9a2e0']]];
 
 function applySfx() {
   const s = state.data.settings;
-  SFX.configure({ enabled: s.sfx, volume: s.sfxVol });
+  SFX.configure({ enabled: s.sfx, volume: s.sfxVol, music: s.music !== false, musicVolume: s.musicVol ?? 0.4 });
   $('sfx-icon').src = `assets/art/icon-${s.sfx ? 'volume' : 'mute'}.png`;
   $('sfx-vol').value = Math.round(s.sfxVol * 100);
+  $('music-icon').src = `assets/art/icon-${s.music !== false ? 'star' : 'mute'}.png`;
+  $('music-vol').value = Math.round((s.musicVol ?? 0.4) * 100);
+  document.documentElement.dataset.theme = THEMES.some(t => t[0] === s.theme) ? s.theme : 'cocoa';
 }
 document.addEventListener('pointerdown', () => SFX.unlock(), { once: true });
 document.addEventListener('mouseover', e => {
@@ -195,8 +222,17 @@ async function openWindow(a) {
 
 /* ── accounts view ────────────────────────────────────────── */
 
+function renderHero() {
+  const { accounts } = state.data;
+  const hr = new Date().getHours();
+  $('hero-title').textContent = hr < 5 ? 'Still up?' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+  const ok = accounts.filter(a => a.status !== 'signed-out').length;
+  $('hero-sub').textContent = accounts.length ? `${accounts.length} cubb${accounts.length === 1 ? 'y' : 'ies'} · ${ok} signed in` : 'Your cubbies are waiting.';
+}
+
 function renderAccounts() {
   const { accounts } = state.data;
+  renderHero();
   // group chips
   const groups = [...new Set(accounts.map(a => a.group).filter(Boolean))].sort();
   if (state.group && !groups.includes(state.group)) state.group = '';
@@ -226,7 +262,7 @@ function cell(a) {
   const busy = state.busy.has(a.id);
   return h('div', { class: `cell${out ? ' signed-out' : ''}` },
     h('div', { style: 'position:relative' },
-      h('div', { class: `avatar t${a.tag || 0}`, style: `background-image:url("${a.avatar || 'assets/art/default-avatar.png'}")` }),
+      avatarEl(a),
       h('span', { class: 'dot', title: out ? 'Signed out' : 'Signed in' })),
     h('div', { class: 'plate' },
       h('b', { text: a.displayName || a.name }),
@@ -256,7 +292,7 @@ async function addAccount() {
   }
   const a = {
     id: r.id, userId: r.userId, name: r.name, displayName: r.displayName, avatar: await pixelate(r.avatar),
-    group: '', tag: 0, note: '', status: 'ok', addedAt: Date.now(), lastPlayedAt: 0,
+    group: '', tag: 0, pet: 0, note: '', status: 'ok', addedAt: Date.now(), lastPlayedAt: 0,
   };
   state.data.accounts.push(a);
   save(); render();
@@ -284,19 +320,28 @@ function editAccount(a) {
   const name = h('input', { class: 'input', type: 'text', maxlength: 40, value: a.group || '', placeholder: 'Group (for example: alts)' });
   const note = h('input', { class: 'input', type: 'text', maxlength: 120, value: a.note || '', placeholder: 'A little note' });
   let tag = a.tag || 0;
+  let pet = a.pet || 0;
   const tags = h('div', { class: 'tags' });
   const drawTags = () => tags.replaceChildren(...[0, 1, 2, 3, 4, 5].map(i =>
     h('button', { class: `tagpick${i === tag ? ' on' : ''}`, style: `background:var(--tag${i})`, 'aria-label': `Colour ${i}`, 'data-sfx': 'select', onclick: () => { tag = i; drawTags(); } })));
   drawTags();
+  const pets = h('div', { class: 'tags pets' });
+  const drawPets = () => pets.replaceChildren(...[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => {
+    const b = h('button', { class: `petpick${i === pet ? ' on' : ''}`, 'aria-label': i ? `Animal ${i}` : 'Roblox face', title: i ? '' : 'Roblox face', 'data-sfx': 'select', onclick: () => { pet = i; drawPets(); } });
+    if (i) b.classList.add('avatar', 'pet', `pet${i}`, 'sm'); else b.append(icon('accounts'));
+    return b;
+  }));
+  drawPets();
   modal(a.displayName || a.name, [
     h('label', { text: 'Group' }), name,
     h('label', { text: 'Note' }), note,
+    h('label', { text: 'Avatar' }), pets,
     h('label', { text: 'Colour' }), tags,
   ], [
     btn('Remove', 'trash', () => confirmRemove(a), 'danger'),
     btn('Refresh', 'refresh', async () => { closeModal(); await refresh(a, true); }),
     btn('Save', 'check', () => {
-      a.group = name.value.trim().slice(0, 40); a.note = note.value.trim().slice(0, 120); a.tag = tag;
+      a.group = name.value.trim().slice(0, 40); a.note = note.value.trim().slice(0, 120); a.tag = tag; a.pet = pet;
       save(); closeModal(); render();
     }, 'primary'),
   ]);
@@ -360,7 +405,7 @@ function playAs(g) {
   if (!accounts.length) { toast('No signed-in accounts yet.', { err: true }); return; }
   modal(`Play ${g.name || g.placeId} as…`, h('div', { class: 'pick-list' }, accounts.map(a =>
     h('button', { class: 'pick', 'data-sfx': 'select', onclick: () => { closeModal(); settings().currentGame = g.placeId; save(); play(a); } },
-      h('div', { class: `avatar t${a.tag || 0}`, style: `background-image:url("${a.avatar || 'assets/art/default-avatar.png'}")` }),
+      avatarEl(a, true),
       h('span', { class: 'game-text' }, h('b', { text: a.displayName || a.name }), h('small', { text: '@' + a.name }))))),
   [btn('Close', null, closeModal)]);
 }
@@ -391,7 +436,14 @@ function renderHistory() {
 
 /* ── settings ─────────────────────────────────────────────── */
 
+function renderThemes() {
+  $('themes').replaceChildren(...THEMES.map(([id, label, sw]) =>
+    h('button', { class: `theme${settings().theme === id ? ' on' : ''}`, 'data-sfx': 'select', onclick: () => { settings().theme = id; save(); applySfx(); renderThemes(); } },
+      h('div', { class: 'sw' }, sw.map(c => { const i = h('i'); i.style.background = c; return i; })), label)));
+}
+
 function renderSettings() {
+  renderThemes();
   $('lock-sub').textContent = state.hasLock ? 'A password is set. Cubby asks for it when it opens.' : 'Ask for a password when Cubby opens.';
   $('btn-lock-set').querySelector('span').textContent = state.hasLock ? 'Change password' : 'Set password';
   $('btn-lock-clear').classList.toggle('hidden', !state.hasLock);
@@ -400,6 +452,8 @@ function renderSettings() {
   $('btn-lock').classList.toggle('hidden', !state.hasLock);
 }
 
+$('btn-music').addEventListener('click', () => { settings().music = settings().music === false; applySfx(); save(); SFX.play('tap'); });
+$('music-vol').addEventListener('input', e => { settings().musicVol = Number(e.target.value) / 100; applySfx(); save(); });
 $('btn-sfx').addEventListener('click', () => { settings().sfx = !settings().sfx; applySfx(); save(); SFX.play('tap'); });
 $('sfx-vol').addEventListener('input', e => { settings().sfxVol = Number(e.target.value) / 100; applySfx(); save(); });
 $('sfx-vol').addEventListener('change', () => SFX.play('pop'));

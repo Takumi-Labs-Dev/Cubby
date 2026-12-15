@@ -17,13 +17,15 @@ const AVATAR_RE = /^data:image\/png;base64,[A-Za-z0-9+/=]{1,40000}$/;
 const clip = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
 const num = (v, lo, hi, d) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Number(v))) : d);
 
+const THEMES = ['cocoa', 'matcha', 'sakura', 'midnight'];
+
 function defaults() {
   return {
     v: 1,
     accounts: [],
     games: [],
     history: [],
-    settings: { sfx: true, sfxVol: 0.7, autoLockMinutes: 0, currentGame: null, server: '' },
+    settings: { sfx: true, sfxVol: 0.7, music: true, musicVol: 0.4, theme: 'cocoa', autoLockMinutes: 0, currentGame: null, server: '' },
   };
 }
 
@@ -44,6 +46,7 @@ function sanitize(raw) {
       avatar: AVATAR_RE.test(a.avatar || '') ? a.avatar : '',
       group: clip(a.group, 24),
       tag: Math.round(num(a.tag, 0, 5, 0)),
+      pet: Math.round(num(a.pet, 0, 8, 0)),   // 0 = the Roblox face, 1-8 = a comfy animal
       note: clip(a.note, 200),
       status: a.status === 'signed-out' ? 'signed-out' : 'ok',
       addedAt: num(a.addedAt, 0, 4e12, 0),
@@ -76,6 +79,9 @@ function sanitize(raw) {
   out.settings = {
     sfx: s.sfx !== false,
     sfxVol: num(s.sfxVol, 0, 1, 0.7),
+    music: s.music !== false,
+    musicVol: num(s.musicVol, 0, 1, 0.4),
+    theme: THEMES.includes(s.theme) ? s.theme : 'cocoa',
     autoLockMinutes: Math.round(num(s.autoLockMinutes, 0, 120, 0)),
     currentGame: PLACE_RE.test(String(s.currentGame)) ? String(s.currentGame) : null,
     server: clip(s.server, 160),

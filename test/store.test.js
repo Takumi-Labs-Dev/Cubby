@@ -18,6 +18,8 @@ test('sanitize keeps good data and caps sizes', () => {
   });
   assert.equal(d.accounts[0].name.length, 40);
   assert.equal(d.accounts[0].tag, 3);
+  assert.equal(d.accounts[0].pet, 0);
+  assert.equal(d.settings.theme, 'cocoa');
   assert.equal(d.games[0].name, 'Adopt Me');
   assert.equal(d.settings.sfx, false);
   assert.equal(d.settings.sfxVol, 1);
@@ -92,4 +94,12 @@ test('lock rejects short or huge passwords', async () => {
   const s = new Store(tmp());
   await assert.rejects(s.setLock('abc'), /bad-password/);
   await assert.rejects(s.setLock('x'.repeat(500)), /bad-password/);
+});
+
+test('pet and theme are clamped to known values', () => {
+  const d = sanitize({ accounts: [{ id: ID, pet: 99 }], settings: { theme: '<script>', music: false, musicVol: 5 } });
+  assert.equal(d.accounts[0].pet, 8);
+  assert.equal(d.settings.theme, 'cocoa');
+  assert.equal(d.settings.music, false);
+  assert.equal(d.settings.musicVol, 1);
 });
