@@ -1,0 +1,46 @@
+{
+  "name": "cubby",
+  "version": "1.0.0",
+  "description": "Cubby — a cozy pixel account switcher for Roblox, by Takumi Labs",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "build": "electron-builder",
+    "assets": "python tools/make_art.py && python tools/make_sfx.py"
+  },
+  "build": {
+    "appId": "com.takumihub.cubby",
+    "productName": "Cubby",
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "renderer/assets/art/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Cubby-Setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "Cubby-Portable.${ext}"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "roblox.js",
+      "launch.js",
+      "store.js",
+      "renderer/**/*"
+    ]
+  },
+  "devDependencies": {
+    "electron": "^42.3.2",
+    "electron-builder": "^24.0.0"
+  },
+  "productName": "Cubby",
+  "author": "Takumi Labs",
+  "license": "MIT"
+}

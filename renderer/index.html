@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; media-src 'self'; connect-src 'self'">
+  <title>Cubby</title>
+  <link rel="icon" href="assets/art/icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <header id="titlebar">
+    <img class="app-icon" src="assets/art/icon.png" alt="">
+    <span class="app-name">Cubby</span>
+    <button id="btn-lock" class="tb-btn hidden" aria-label="Lock Cubby" title="Lock Cubby"><img src="assets/art/icon-lock.png" alt=""></button>
+    <div class="win-btns">
+      <button class="win-btn" data-win="minimize" aria-label="Minimize"><img src="assets/art/icon-minimize.png" alt=""></button>
+      <button class="win-btn" data-win="maximize" aria-label="Maximize"><img src="assets/art/icon-maximize.png" alt=""></button>
+      <button class="win-btn close" data-win="close" aria-label="Close"><img src="assets/art/icon-close.png" alt=""></button>
+    </div>
+  </header>
+
+  <div id="body">
+    <nav id="rail" aria-label="Sections">
+      <button class="rail-btn on" data-view="accounts"><img src="assets/art/icon-accounts.png" alt=""><span>Cubbies</span></button>
+      <button class="rail-btn" data-view="games"><img src="assets/art/icon-games.png" alt=""><span>Games</span></button>
+      <button class="rail-btn" data-view="history"><img src="assets/art/icon-history.png" alt=""><span>History</span></button>
+      <button class="rail-btn" data-view="settings"><img src="assets/art/icon-settings.png" alt=""><span>Settings</span></button>
+    </nav>
+
+    <main>
+      <!-- Cubbies -->
+      <section id="view-accounts" class="view">
+        <div class="toolbar">
+          <label class="search frame inset"><img src="assets/art/icon-search.png" alt=""><input id="search" type="text" placeholder="Search your cubbies" autocomplete="off" spellcheck="false" maxlength="40"></label>
+          <button id="btn-add" class="btn primary"><img src="assets/art/icon-plus.png" alt=""><span>Add account</span></button>
+        </div>
+        <div id="groups" class="chips"></div>
+
+        <div id="launchbar" class="frame">
+          <button id="game-pick" class="game-pick" title="Choose a game"><span id="game-icon" class="game-icon"></span><span class="game-text"><b id="game-name">No game chosen</b><small id="game-sub">Pick one to play</small></span></button>
+          <input id="server" class="input" type="text" placeholder="Any server. Or paste a server ID or private server link" autocomplete="off" spellcheck="false" maxlength="160">
+        </div>
+
+        <div id="grid" class="grid"></div>
+        <div id="empty" class="empty hidden">
+          <div class="mascot wave" aria-hidden="true"></div>
+          <h2>No cubbies yet</h2>
+          <p>Add an account and it gets its own little cubby. You sign in on Roblox's own page, so Cubby never sees your password.</p>
+          <button id="btn-add-empty" class="btn primary big"><img src="assets/art/icon-plus.png" alt=""><span>Add your first account</span></button>
+        </div>
+      </section>
+
+      <!-- Games -->
+      <section id="view-games" class="view hidden">
+        <h2>Favourite games</h2>
+        <p class="sub">Paste a game's page address or its place ID. Pick one and every cubby can play it.</p>
+        <div class="toolbar">
+          <input id="game-input" class="input" type="text" placeholder="https://www.roblox.com/games/920587237/…  or  920587237" autocomplete="off" spellcheck="false" maxlength="200">
+          <button id="btn-game-add" class="btn primary"><img src="assets/art/icon-plus.png" alt=""><span>Add game</span></button>
+        </div>
+        <div id="game-list" class="list"></div>
+      </section>
+
+      <!-- History -->
+      <section id="view-history" class="view hidden">
+        <h2>Recent launches</h2>
+        <p class="sub" id="history-sub">Nothing yet.</p>
+        <div id="history-list" class="list"></div>
+      </section>
+
+      <!-- Settings -->
+      <section id="view-settings" class="view hidden">
+        <h2>Settings</h2>
+        <div class="card frame">
+          <h3>Sounds</h3>
+          <div class="row">
+            <button id="btn-sfx" class="btn square" aria-label="Sound effects" data-sfx="none"><img id="sfx-icon" src="assets/art/icon-volume.png" alt=""></button>
+            <span class="grow">Soft sound effects</span>
+            <input id="sfx-vol" type="range" min="0" max="100" value="70" aria-label="Sound effects volume">
+          </div>
+        </div>
+        <div class="card frame">
+          <h3>App lock</h3>
+          <p class="sub" id="lock-sub">Ask for a password when Cubby opens.</p>
+          <div class="row wrap">
+            <button id="btn-lock-set" class="btn"><img src="assets/art/icon-key.png" alt=""><span>Set password</span></button>
+            <button id="btn-lock-clear" class="btn hidden"><img src="assets/art/icon-unlock.png" alt=""><span>Remove lock</span></button>
+          </div>
+          <div id="autolock" class="hidden">
+            <div class="field-label">Lock after being idle</div>
+            <div class="row wrap chips">
+              <button class="chip" data-min="0" data-sfx="select">Never</button>
+              <button class="chip" data-min="5" data-sfx="select">5 min</button>
+              <button class="chip" data-min="15" data-sfx="select">15 min</button>
+              <button class="chip" data-min="30" data-sfx="select">30 min</button>
+            </div>
+          </div>
+        </div>
+        <div class="card frame">
+          <h3>How Cubby keeps things safe</h3>
+          <ul class="safe">
+            <li>You sign in on Roblox's own login page. Cubby never sees your password.</li>
+            <li>Each account's login stays in its own private browser storage on this PC. Cubby's files hold only names, avatars, notes and games.</li>
+            <li>Nothing is sent anywhere except to Roblox itself.</li>
+            <li>The app lock keeps other people out of this window. It does not encrypt your files, so also lock your computer.</li>
+            <li>Cubby never runs several Roblox clients at once, imports cookies or plays for you.</li>
+          </ul>
+          <p class="fine">Cubby is an unofficial fan tool and is not affiliated with Roblox Corporation. "Roblox" is their trademark.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="frame hidden" role="status" aria-live="polite"><span id="toast-text"></span><button id="toast-action" class="btn small hidden"></button></div>
+
+  <div id="modal" class="hidden" role="dialog" aria-modal="true">
+    <div id="modal-card" class="frame">
+      <h2 id="modal-title"></h2>
+      <div id="modal-body"></div>
+      <div id="modal-actions" class="row"></div>
+    </div>
+  </div>
+
+  <div id="lockscreen" class="hidden">
+    <div class="lock-card frame">
+      <div class="mascot sleep" aria-hidden="true"></div>
+      <h2>Cubby is asleep</h2>
+      <p class="sub">Enter your password to wake it up.</p>
+      <input id="lock-input" class="input" type="password" placeholder="Password" autocomplete="off" maxlength="128">
+      <p id="lock-error" class="error hidden" role="alert"></p>
+      <button id="btn-unlock" class="btn primary big"><img src="assets/art/icon-unlock.png" alt=""><span>Unlock</span></button>
+    </div>
+  </div>
+</div>
+
+<script src="../launch.js"></script>
+<script src="sfx.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
